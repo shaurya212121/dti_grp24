@@ -119,16 +119,26 @@ export function syncCatalogue(db) {
       const tech = normaliseTech(s.format);
       if (tech !== s.format) db.prepare('UPDATE screens SET format = ? WHERE id = ?').run(tech, s.id);
     }
+    const findCity = db.prepare('SELECT id FROM cities WHERE slug = ?');
     const findTheatre = db.prepare('SELECT id FROM theatres WHERE name = ?');
+    const insTheatre = db.prepare('INSERT INTO theatres (city_id, name, brand, address, amenities) VALUES (?, ?, ?, ?, ?)');
     const findScreen = db.prepare('SELECT id FROM screens WHERE theatre_id = ? AND name = ?');
     const insScreen = db.prepare('INSERT INTO screens (theatre_id, name, format, layout) VALUES (?, ?, ?, ?)');
+    let addedTheatres = false;
     for (const t of data.theatres) {
-      const theatre = findTheatre.get(t.name);
-      if (!theatre) continue;
+      let theatre = findTheatre.get(t.name);
+      if (!theatre) {
+        const city = findCity.get(t.city);
+        if (!city) continue;
+        const tid = insTheatre.run(city.id, t.name, t.brand, t.address, JSON.stringify(t.amenities)).lastInsertRowid;
+        theatre = { id: tid };
+        addedTheatres = true;
+      }
       for (const s of t.screens) {
         if (!findScreen.get(theatre.id, s.name)) insScreen.run(theatre.id, s.name, s.format, JSON.stringify(s.layout));
       }
     }
+    if (addedTheatres) clearUnsoldFutureShows(db);
 
     if (getMeta(db, 'programme_version') !== String(PROGRAMME_VERSION)) {
       clearUnsoldFutureShows(db);

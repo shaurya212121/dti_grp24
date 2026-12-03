@@ -8,6 +8,7 @@ const { db, openDb } = await import('../src/db.js');
 const { seed } = await import('../src/seed.js');
 const { createApp } = await import('../src/app.js');
 const { config, resolveJwtSecret } = await import('../src/config.js');
+const { syncTmdbMovies } = await import('../src/lib/tmdb.js');
 
 const app = createApp();
 // Each agent keeps its own cookie jar, i.e. behaves like one signed-in browser.
@@ -357,6 +358,63 @@ test('event booking preview, atomic capacity check, and cancellation', async () 
   assert.equal(cancel.status, 200);
   assert.equal(cancel.body.booking.status, 'CANCELLED');
   assert.ok(cancel.body.refund > 0);
+});
+
+test('mumbai has 15 real cinemas and TMDB live sync upserts movies with posters and trailers', async () => {
+  const citiesRes = await request(app).get('/api/cities');
+  assert.equal(citiesRes.status, 200);
+  const mumbai = citiesRes.body.cities.find((c) => c.slug === 'mumbai');
+  assert.ok(mumbai.theatres >= 15, `expected >= 15 Mumbai theatres, got ${mumbai.theatres}`);
+
+  // Missing TMDB key returns helpful 400
+  const noKey = await admin.post('/api/admin/sync-tmdb').send({});
+  assert.equal(noKey.status, 400);
+  assert.match(noKey.body.error, /TMDB_API_KEY/);
+
+  // Mocked TMDB fetch syncs movies, HD posters, YouTube trailer, and auto-schedules shows
+  const mockFetch = async (url) => ({
+    ok: true,
+    json: async () => {
+      if (url.includes('/genre/movie/list')) {
+        return { genres: [{ id: 28, name: 'Action' }, { id: 18, name: 'Drama' }] };
+      }
+      if (url.includes('/movie/now_playing')) {
+        return {
+          results: [{
+            id: 999001,
+            title: 'Live Theatre Hit',
+            genre_ids: [28],
+            original_language: 'hi',
+            release_date: '2026-12-01',
+            overview: 'Synced live from TMDB.',
+            poster_path: '/live-poster.jpg',
+            backdrop_path: '/live-backdrop.jpg',
+            adult: false,
+          }],
+        };
+      }
+      if (url.includes('/movie/upcoming')) return { results: [] };
+      return {
+        runtime: 142,
+        tagline: 'Live in cinemas',
+        genres: [{ id: 28, name: 'Action' }],
+        videos: { results: [{ site: 'YouTube', type: 'Trailer', key: 'dQw4w9WgXcQ' }] },
+        credits: {
+          crew: [{ job: 'Director', name: 'Test Director' }],
+          cast: [{ name: 'Star One' }, { name: 'Star Two' }],
+        },
+      };
+    },
+  });
+
+  const synced = await syncTmdbMovies(db, { apiKey: 'test-key', fetchImpl: mockFetch });
+  assert.equal(synced.inserted, 1);
+  assert.ok(synced.newShows > 0);
+
+  const movieRes = await request(app).get('/api/movies/live-theatre-hit');
+  assert.equal(movieRes.status, 200);
+  assert.equal(movieRes.body.movie.poster_url, 'https://image.tmdb.org/t/p/w500/live-poster.jpg');
+  assert.equal(movieRes.body.movie.trailer_url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 });
 
 // Keep this last: it deliberately exhausts the per-user limits.

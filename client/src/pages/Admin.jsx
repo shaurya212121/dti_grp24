@@ -98,6 +98,22 @@ function Movies() {
   };
   const setStatus = (m, status) => update(m, { status });
   const [posterFor, setPosterFor] = useState(null); // { id, url } while a poster link is being edited
+  const [tmdbKey, setTmdbKey] = useState('');
+  const [syncing, setSyncing] = useState(false);
+
+  const syncTmdb = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.post('/admin/sync-tmdb', { apiKey: tmdbKey.trim() || undefined, region: 'IN', limit: 10 });
+      toast(`Synced ${res.inserted} new & ${res.updated} updated movies (${res.newShows} shows scheduled)`, 'success');
+      q.reload();
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const savePoster = async (e) => {
     e.preventDefault();
     await update({ id: posterFor.id }, { poster_url: posterFor.url.trim() });
@@ -107,7 +123,22 @@ function Movies() {
 
   return (
     <>
-      <button className="btn btn-primary" onClick={() => setOpen((o) => !o)}>{open ? 'Close form' : '+ Add movie'}</button>
+      <div className="row between" style={{ flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+        <button className="btn btn-primary" onClick={() => setOpen((o) => !o)}>{open ? 'Close form' : '+ Add movie'}</button>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <input
+            type="password"
+            value={tmdbKey}
+            onChange={(e) => setTmdbKey(e.target.value)}
+            placeholder="TMDB API Key (optional if in .env)"
+            aria-label="TMDB API Key"
+            style={{ width: 230 }}
+          />
+          <button className="btn btn-ghost" onClick={syncTmdb} disabled={syncing}>
+            {syncing ? 'Syncing TMDB…' : 'Sync Live Movies (TMDB)'}
+          </button>
+        </div>
+      </div>
       {open && (
         <form className="card form admin-form" onSubmit={create}>
           <div className="form-row">

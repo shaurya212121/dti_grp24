@@ -69,6 +69,8 @@ const AMENITIES = {
   PVR: ['M-Ticket', 'Food & Beverage', 'Recliners', 'Wheelchair Access'],
   INOX: ['M-Ticket', 'Food & Beverage', 'Parking'],
   Cinepolis: ['M-Ticket', 'Food & Beverage', 'Parking', 'Recliners', 'Dolby Atmos'],
+  Miraj: ['M-Ticket', 'Food & Beverage', 'IMAX Laser', 'Parking'],
+  Classic: ['M-Ticket', 'Food & Beverage', 'Heritage Screen'],
 };
 
 // Which seat layout a screen technology uses (anything not listed uses the cinema chain's standard hall)
@@ -80,6 +82,18 @@ export const theatres = [
   ['mumbai', 'PVR', 'PVR: Phoenix Palladium', 'Lower Parel, Mumbai', [['Audi 1', 'Standard'], ['IMAX', 'IMAX'], ['P[XL]', 'PXL'], ['4DX', '4DX']]],
   ['mumbai', 'INOX', 'INOX: R-City Mall', 'Ghatkopar West, Mumbai', [['Screen 1', 'Standard'], ['Screen 2', 'Standard'], ['ScreenX', 'ScreenX'], ['ICE', 'ICE']]],
   ['mumbai', 'Cinepolis', 'Cinepolis: Andheri West', 'Fun Republic, Andheri West, Mumbai', [['Audi 3', 'Standard'], ['4DX', '4DX'], ['Dolby Cinema', 'Dolby']]],
+  ['mumbai', 'PVR', 'PVR: Maison Jio World Drive', 'Bandra Kurla Complex, Mumbai', [['Audi 1', 'Standard'], ['IMAX', 'IMAX'], ['Luxe', 'Dolby']]],
+  ['mumbai', 'PVR', 'PVR: Dynamix Mall', 'Juhu, Mumbai', [['Audi 1', 'Standard'], ['Audi 2', 'Standard'], ['P[XL]', 'PXL']]],
+  ['mumbai', 'PVR', 'PVR: ICON Infiniti Mall', 'Andheri West, Mumbai', [['Audi 1', 'Standard'], ['4DX', '4DX'], ['ScreenX', 'ScreenX']]],
+  ['mumbai', 'PVR', 'PVR: Oberoi Mall', 'Goregaon East, Mumbai', [['Audi 1', 'Standard'], ['IMAX', 'IMAX']]],
+  ['mumbai', 'INOX', 'INOX: Nariman Point (CR2)', 'Nariman Point, South Mumbai', [['Screen 1', 'Standard'], ['Insignia', 'Dolby']]],
+  ['mumbai', 'INOX', 'INOX: Inorbit Mall', 'Malad West, Mumbai', [['Screen 1', 'Standard'], ['4DX', '4DX'], ['ICE', 'ICE']]],
+  ['mumbai', 'INOX', 'INOX: Korum Mall', 'Thane West, Mumbai', [['Screen 1', 'Standard'], ['IMAX', 'IMAX']]],
+  ['mumbai', 'Cinepolis', 'Cinepolis: Seawoods Grand Central', 'Nerul, Navi Mumbai', [['Audi 1', 'Standard'], ['IMAX', 'IMAX'], ['4DX', '4DX']]],
+  ['mumbai', 'Cinepolis', 'Cinepolis: Viviana Mall', 'Thane West, Mumbai', [['Audi 1', 'Standard'], ['4DX', '4DX'], ['Dolby Cinema', 'Dolby']]],
+  ['mumbai', 'Miraj', 'Miraj Cinemas: IMAX Wadala', 'Wadala, Mumbai', [['IMAX Dome', 'IMAX'], ['Audi 2', 'Standard']]],
+  ['mumbai', 'Classic', 'Sterling Cineplex', 'Fort, South Mumbai', [['Main Audi', 'Standard'], ['Gold', 'Dolby']]],
+  ['mumbai', 'Classic', 'Plaza Cinema', 'Dadar West, Mumbai', [['Main Hall', 'Standard']]],
   ['delhi-ncr', 'PVR', 'PVR: Select Citywalk', 'Saket, New Delhi', [['Audi 2', 'Standard'], ['IMAX', 'IMAX'], ['P[XL]', 'PXL'], ['4DX', '4DX']]],
   ['delhi-ncr', 'INOX', 'INOX: Nehru Place', 'Nehru Place, New Delhi', [['Screen 1', 'Standard'], ['Screen 4', 'Standard'], ['ScreenX', 'ScreenX']]],
   ['delhi-ncr', 'Cinepolis', 'Cinepolis: DLF Avenue', 'Saket, New Delhi', [['Audi 1', 'Standard'], ['Dolby Cinema', 'Dolby']]],
@@ -101,7 +115,7 @@ export const theatres = [
   screens: screens.map(([sName, format]) => ({
     name: sName,
     format,
-    layout: layouts[TECH_LAYOUT[format] || brand],
+    layout: layouts[TECH_LAYOUT[format] || brand] || layouts.PVR,
   })),
 }));
 

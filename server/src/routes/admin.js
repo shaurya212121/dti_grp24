@@ -8,6 +8,8 @@ import { slugify } from '../seed.js';
 import { cleanString, requireFields, toInt } from '../lib/validate.js';
 import { parseLocal } from '../lib/time.js';
 import { formatLabel, techFactor } from '../lib/formats.js';
+import { config } from '../config.js';
+import { syncTmdbMovies } from '../lib/tmdb.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -193,6 +195,20 @@ router.patch('/coupons/:code', (req, res) => {
   const info = db.prepare('UPDATE coupons SET active = ? WHERE code = ?').run(req.body.active ? 1 : 0, req.params.code);
   if (!info.changes) throw notFound('Coupon not found');
   res.json({ coupon: db.prepare('SELECT * FROM coupons WHERE code = ?').get(req.params.code) });
+});
+
+/* ----------------------------- Live TMDB Sync ----------------------------- */
+
+router.get('/tmdb-status', (_req, res) => {
+  res.json({ configured: Boolean(config.tmdbApiKey) });
+});
+
+router.post('/sync-tmdb', async (req, res) => {
+  const apiKey = cleanString(req.body?.apiKey || config.tmdbApiKey, 120);
+  const region = cleanString(req.body?.region || 'IN', 5).toUpperCase() || 'IN';
+  const limit = Math.min(20, Math.max(1, Number(req.body?.limit) || 10));
+  const result = await syncTmdbMovies(db, { apiKey, region, limit });
+  res.json({ ok: true, ...result });
 });
 
 export default router;
