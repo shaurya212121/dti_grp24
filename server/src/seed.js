@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { pathToFileURL } from 'node:url';
 import * as data from './seedData.js';
+import * as eventsData from './seedEventsData.js';
 import { config } from './config.js';
 import { getMeta, setMeta } from './db.js';
 import { ensureShows, PROGRAMME_VERSION, clearUnsoldFutureShows } from './lib/shows.js';
@@ -9,7 +10,7 @@ import { normaliseTech } from './lib/formats.js';
 export const slugify = (s) =>
   s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-');
 
-const TABLES = ['booked_seats', 'bookings', 'seat_holds', 'reviews', 'shows', 'screens', 'theatres', 'movies', 'users', 'cities', 'coupons', 'food_items'];
+const TABLES = ['event_bookings', 'event_tiers', 'events', 'venues', 'booked_seats', 'bookings', 'seat_holds', 'reviews', 'shows', 'screens', 'theatres', 'movies', 'users', 'cities', 'coupons', 'food_items'];
 
 export function seed(db, { reset = false, demoAccounts = !config.isProd } = {}) {
   if (reset) {
@@ -71,6 +72,7 @@ export function seed(db, { reset = false, demoAccounts = !config.isProd } = {}) 
 
   setMeta(db, 'programme_version', PROGRAMME_VERSION);
   ensureShows(db);
+  ensureEventsSeeded(db);
   return true;
 }
 
@@ -131,6 +133,65 @@ export function syncCatalogue(db) {
     if (getMeta(db, 'programme_version') !== String(PROGRAMME_VERSION)) {
       clearUnsoldFutureShows(db);
       setMeta(db, 'programme_version', PROGRAMME_VERSION);
+    }
+  })();
+  ensureEventsSeeded(db);
+}
+
+function localFutureDateTime(daysAhead, timeStr) {
+  const d = new Date(Date.now() + daysAhead * 86_400_000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${timeStr}`;
+}
+
+export function ensureEventsSeeded(db) {
+  const count = db.prepare('SELECT COUNT(*) AS n FROM events').get().n;
+  if (count > 0) return;
+  const cities = db.prepare('SELECT id, slug FROM cities').all();
+  if (!cities.length) return;
+  const cityBySlug = Object.fromEntries(cities.map((c) => [c.slug, c.id]));
+
+  db.transaction(() => {
+    const venueIds = {};
+    const findVenue = db.prepare('SELECT id FROM venues WHERE name = ? AND city_id = ?');
+    const insVenue = db.prepare(`
+      INSERT INTO venues (city_id, name, area, address, category, amenities, rating, price_for_two)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const v of eventsData.venues) {
+      const cityId = cityBySlug[v.city];
+      if (!cityId) continue;
+      const existing = findVenue.get(v.name, cityId);
+      venueIds[v.name] = existing
+        ? existing.id
+        : insVenue.run(cityId, v.name, v.area, v.address, v.category, JSON.stringify(v.amenities || []), v.rating ?? 4.5, v.price_for_two ?? null).lastInsertRowid;
+    }
+
+    const insEvent = db.prepare(`
+      INSERT INTO events (title, slug, type, category, city_id, venue_id, artist_or_host, description, tagline,
+                          duration_min, age_limit, poster_url, backdrop_url, starts_at, price_min, featured, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'upcoming')
+    `);
+    const insTier = db.prepare(`
+      INSERT INTO event_tiers (event_id, name, description, price, capacity, sold)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const ev of eventsData.events) {
+      const cityId = cityBySlug[ev.city];
+      const venueId = venueIds[ev.venue];
+      if (!cityId || !venueId) continue;
+      const priceMin = Math.min(...ev.tiers.map((t) => t.price));
+      const startsAt = localFutureDateTime(ev.daysAhead, ev.time);
+      const eventId = insEvent.run(
+        ev.title, slugify(ev.title), ev.type, ev.category, cityId, venueId,
+        ev.artist_or_host, ev.description, ev.tagline, ev.duration_min, ev.age_limit,
+        ev.poster_url, ev.backdrop_url, startsAt, priceMin, ev.featured ? 1 : 0,
+      ).lastInsertRowid;
+
+      for (const tier of ev.tiers) {
+        insTier.run(eventId, tier.name, tier.description, tier.price, tier.capacity, tier.sold || 0);
+      }
     }
   })();
 }

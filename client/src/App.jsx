@@ -9,6 +9,8 @@ import { useAuth } from './context/AuthContext.jsx';
 import Home from './pages/Home.jsx';
 import Movies from './pages/Movies.jsx';
 import MovieDetail from './pages/MovieDetail.jsx';
+import Events from './pages/Events.jsx';
+import EventDetail from './pages/EventDetail.jsx';
 import Showtimes from './pages/Showtimes.jsx';
 import Cinemas from './pages/Cinemas.jsx';
 import CinemaDetail from './pages/CinemaDetail.jsx';
@@ -61,14 +63,17 @@ export default function App() {
 
   return (
     <>
+      <a href="#main" className="skip-link">Skip to content</a>
       <ScrollToTop />
       {!focused && <Navbar />}
-      <main className={focused ? 'main-focused' : 'main'}>
+      <main id="main" className={focused ? 'main-focused' : 'main'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/movies" element={<Movies />} />
           <Route path="/movies/:id" element={<MovieDetail />} />
           <Route path="/movies/:id/tickets" element={<Showtimes />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/cinemas" element={<Cinemas />} />
           <Route path="/cinemas/:id" element={<CinemaDetail />} />
           <Route path="/offers" element={<Offers />} />

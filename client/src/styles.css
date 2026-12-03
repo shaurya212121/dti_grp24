@@ -279,7 +279,7 @@ select { width: auto; padding: 8px 12px; }
 .movie-banner-info { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
 .movie-banner-info h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; }
 .rating-box { display: flex; gap: 16px; align-items: center; background: rgba(255, 255, 255, 0.07); padding: 12px 16px; border-radius: var(--radius-sm); }
-.detail-grid { max-width: 900px; margin-left: 0; }
+.detail-grid > div { max-width: 880px; }
 .block { padding: 24px 0; border-bottom: 1px solid var(--border); }
 .block h2 { margin-bottom: 14px; font-size: 1.3rem; }
 .lead { color: var(--text-soft); font-size: 1.02rem; }
@@ -1200,3 +1200,257 @@ body, .navbar, .card, .footer, .sub-header, .theatre-list, .filters-panel { tran
   }
 }
 
+
+
+/* ============ Polish pass ============ */
+
+/* Movie cards: 3D tag, softer hover, nicer rating strip */
+.movie-card { transition: transform 0.25s ease; }
+.movie-card-poster { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); transition: box-shadow 0.25s; }
+.movie-card:hover .movie-card-poster { box-shadow: 0 14px 34px rgba(248, 68, 100, 0.22); }
+.movie-card-rating { background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.88) 55%); padding-top: 22px; }
+.movie-card-tag {
+  position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800;
+  letter-spacing: 0.06em; background: rgba(0, 0, 0, 0.7); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+}
+
+/* Genre tiles: compact horizontal pills instead of big boxes */
+.genre-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.genre-tile { flex-direction: row; align-items: center; gap: 10px; padding: 12px 16px; }
+.genre-tile span { font-size: 1rem; }
+.genre-icon { color: var(--accent); flex-shrink: 0; }
+
+/* Hero: smooth cross-fade, readable text over any backdrop */
+.hero-bg { animation: fadeIn 0.9s ease; }
+.hero-copy h1 { text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
+.hero-desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-dots button { cursor: pointer; transition: width 0.25s, background 0.25s; }
+.hero-dots button:hover { background: rgba(255, 255, 255, 0.5); }
+
+/* Offers: fill the row evenly */
+.offer-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+/* Cards and feature tiles lift slightly */
+.feature { transition: transform 0.2s, border-color 0.2s; }
+.feature:hover { transform: translateY(-3px); border-color: var(--accent); }
+
+/* Accessibility: skip link + reduced motion */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 1000; padding: 10px 16px; border-radius: var(--radius-sm);
+  background: var(--accent); color: #fff; font-weight: 700; transition: top 0.15s;
+}
+.skip-link:focus { top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Mobile: compact hero so the title and buttons are visible without scrolling */
+@media (max-width: 700px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 0; padding: 28px 16px 24px; text-align: left; }
+  .hero-poster { display: none; }
+  .hero-copy h1 { font-size: 1.7rem; margin: 10px 0 6px; }
+  .hero-tagline { font-size: 1rem; margin: 0 0 10px; }
+  .hero .meta-row { justify-content: flex-start; }
+  .hero-desc { -webkit-line-clamp: 3; font-size: 0.92rem; margin: 12px 0 16px; }
+  .hero-actions { flex-direction: row; gap: 10px; }
+  .hero-actions .btn-lg { flex: 1 1 140px; width: auto; padding: 11px 14px; }
+  .hero-dots { margin-top: 20px; }
+}
+
+/* ============ Phase 3: District Events & Going Out ============ */
+.event-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.event-type-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.event-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  min-width: 240px;
+  flex: 0 1 320px;
+}
+.event-search-box input {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  width: 100%;
+  color: var(--text);
+}
+.event-search-box input:focus { outline: none; }
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+}
+.event-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.event-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.event-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.event-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.event-type-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(6px);
+}
+.event-featured-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--accent);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.event-card-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.event-card-body h3 {
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+.event-date-line,
+.event-venue-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+.event-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.event-detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 28px;
+  align-items: start;
+}
+.event-booking-panel {
+  position: sticky;
+  top: 84px;
+  padding: 20px;
+}
+.tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tier-option {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.tier-option.active {
+  border-color: var(--accent);
+  background: rgba(248, 68, 100, 0.08);
+}
+.tier-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+}
+.qty-stepper button {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.payment-methods-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.event-summary-box {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .event-detail-layout {
+    grid-template-columns: 1fr;
+  }
+  .event-booking-panel {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .event-search-box {
+    flex: 1 1 100%;
+  }
+}

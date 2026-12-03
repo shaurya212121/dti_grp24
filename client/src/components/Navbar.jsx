@@ -76,6 +76,7 @@ export default function Navbar() {
 
         <nav className={`nav-links ${mobileOpen ? 'open' : ''}`} onClick={() => setMobileOpen(false)}>
           <NavLink to="/movies">Movies</NavLink>
+          <NavLink to="/events">Events</NavLink>
           <NavLink to="/cinemas">Cinemas</NavLink>
           <NavLink to="/offers">Offers</NavLink>
           {user ? (

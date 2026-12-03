@@ -52,12 +52,17 @@ export function RatingBadge({ rating, votes }) {
 }
 
 export function MovieCard({ movie }) {
+  const votes = movie.votes || 0;
+  const soon = movie.status === 'coming_soon';
   return (
     <Link to={`/movies/${movie.slug}`} className="movie-card">
       <div className="movie-card-poster">
         <Poster src={movie.poster_url} alt={movie.title} />
+        {movie.has_3d && <span className="movie-card-tag">3D</span>}
         <div className="movie-card-rating">
-          {movie.rating ? <><span className="star">★</span> {movie.rating}/10 <span className="muted">{movie.votes} votes</span></> : <span>Coming soon</span>}
+          {movie.rating
+            ? <><span className="star">★</span> {movie.rating}/10 <span className="muted">{votes} vote{votes === 1 ? '' : 's'}</span></>
+            : <span>{soon ? 'Coming soon' : 'New · Be the first to rate'}</span>}
         </div>
       </div>
       <div className="movie-card-body">

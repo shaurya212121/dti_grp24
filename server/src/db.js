@@ -145,6 +145,73 @@ CREATE TABLE IF NOT EXISTS food_items (
   emoji    TEXT,
   veg      INTEGER NOT NULL DEFAULT 1
 );
+
+-- Phase 3: District-style generic venues, events, ticket tiers, and event bookings
+CREATE TABLE IF NOT EXISTS venues (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  city_id       INTEGER NOT NULL REFERENCES cities(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL,
+  area          TEXT,
+  address       TEXT,
+  category      TEXT NOT NULL DEFAULT 'arena',
+  amenities     TEXT NOT NULL DEFAULT '[]',
+  rating        REAL NOT NULL DEFAULT 4.5,
+  price_for_two INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  title          TEXT NOT NULL,
+  slug           TEXT NOT NULL UNIQUE,
+  type           TEXT NOT NULL CHECK (type IN ('concert','comedy','sports','play','dining','activity')),
+  category       TEXT NOT NULL,
+  city_id        INTEGER NOT NULL REFERENCES cities(id) ON DELETE CASCADE,
+  venue_id       INTEGER NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+  artist_or_host TEXT,
+  description    TEXT,
+  tagline        TEXT,
+  duration_min   INTEGER NOT NULL DEFAULT 120,
+  age_limit      TEXT NOT NULL DEFAULT 'All ages',
+  poster_url     TEXT,
+  backdrop_url   TEXT,
+  starts_at      TEXT NOT NULL,
+  price_min      REAL NOT NULL DEFAULT 0,
+  featured       INTEGER NOT NULL DEFAULT 0,
+  status         TEXT NOT NULL DEFAULT 'upcoming' CHECK (status IN ('upcoming','sold_out','archived')),
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_events_city_type ON events(city_id, type, starts_at);
+
+CREATE TABLE IF NOT EXISTS event_tiers (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id    INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  description TEXT,
+  price       REAL NOT NULL,
+  capacity    INTEGER NOT NULL DEFAULT 100,
+  sold        INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS event_bookings (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  code            TEXT NOT NULL UNIQUE,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_id        INTEGER NOT NULL REFERENCES events(id),
+  tier_id         INTEGER NOT NULL REFERENCES event_tiers(id),
+  quantity        INTEGER NOT NULL CHECK (quantity > 0),
+  slot_time       TEXT,
+  ticket_amount   REAL NOT NULL,
+  convenience_fee REAL NOT NULL DEFAULT 0,
+  discount        REAL NOT NULL DEFAULT 0,
+  total           REAL NOT NULL,
+  coupon_code     TEXT,
+  payment_method  TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK (status IN ('CONFIRMED','CANCELLED')),
+  refund_amount   REAL,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  cancelled_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_event_bookings_user ON event_bookings(user_id, created_at);
 `;
 
 /** Databases created by an earlier version get the newer columns added in place. */

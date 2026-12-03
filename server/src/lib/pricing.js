@@ -93,3 +93,47 @@ export function quote({ db, show, layout, seatIds, food = [], couponCode, user }
     perks: isPremium ? ['Free regular popcorn at the counter', 'Zero convenience fee'] : [],
   };
 }
+
+/** Single source of truth for event & dining tier pricing (preview + booking). */
+export function eventQuote({ db, tier, quantity, couponCode, user }) {
+  const qty = Math.floor(Number(quantity));
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
+    throw badRequest('Quantity must be between 1 and 10');
+  }
+  const ticketAmount = round2(tier.price * qty);
+  const isPremium = user?.plan === 'Premium';
+  const convenienceFee = isPremium
+    ? 0
+    : round2(qty * config.convenienceFeePerTicket * (1 + config.gstOnFee));
+  const membershipDiscount = isPremium ? round2(ticketAmount * config.premiumDiscount) : 0;
+
+  let coupon = null;
+  let couponOff = 0;
+  if (couponCode) {
+    coupon = db.prepare('SELECT * FROM coupons WHERE code = ?').get(String(couponCode).trim());
+    if (!coupon || !coupon.active) throw badRequest('Invalid or expired coupon code');
+    const base = ticketAmount - membershipDiscount;
+    if (base < coupon.min_amount) {
+      throw badRequest(`Coupon ${coupon.code} needs a minimum order of ₹${coupon.min_amount}`);
+    }
+    couponOff = couponDiscount(coupon, base);
+  }
+
+  const discount = round2(membershipDiscount + couponOff);
+  const total = round2(Math.max(0, ticketAmount + convenienceFee - discount));
+
+  return {
+    tierId: tier.id,
+    tierName: tier.name,
+    unitPrice: tier.price,
+    quantity: qty,
+    ticketAmount,
+    convenienceFee,
+    membershipDiscount,
+    couponDiscount: couponOff,
+    couponCode: coupon?.code ?? null,
+    discount,
+    total,
+    perks: isPremium ? ['Zero convenience fee', '10% VIP savings'] : [],
+  };
+}

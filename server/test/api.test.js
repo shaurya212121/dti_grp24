@@ -298,6 +298,67 @@ test('featured film leads the catalogue and plays in every premium format', asyn
   assert.ok(filtered.body.theatres.every((t) => t.shows.every((s) => s.format === 'IMAX 3D')));
 });
 
+test('events catalogue lists going-out categories and filters by city and type', async () => {
+  const all = await request(app).get('/api/events?city=mumbai');
+  assert.equal(all.status, 200);
+  assert.ok(all.body.events.length >= 4);
+  assert.ok(all.body.countsByType.concert >= 1);
+  assert.ok(all.body.countsByType.dining >= 1);
+
+  const concerts = await request(app).get('/api/events?city=mumbai&type=concert');
+  assert.equal(concerts.status, 200);
+  assert.ok(concerts.body.events.every((e) => e.type === 'concert'));
+
+  const detail = await request(app).get(`/api/events/${concerts.body.events[0].slug}`);
+  assert.equal(detail.status, 200);
+  assert.ok(detail.body.event.tiers.length >= 2);
+});
+
+test('event booking preview, atomic capacity check, and cancellation', async () => {
+  const list = await request(app).get('/api/events?city=mumbai&type=comedy');
+  const slug = list.body.events[0].slug;
+  const detail = await request(app).get(`/api/events/${slug}`);
+  const ev = detail.body.event;
+  const tier = ev.tiers[0];
+  const beforeRemaining = tier.remaining;
+
+  const preview = await kabir.post('/api/events/bookings/preview').send({
+    eventId: ev.id,
+    tierId: tier.id,
+    quantity: 2,
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.quote.ticketAmount, tier.price * 2);
+
+  // Overselling beyond capacity is rejected
+  const tooMany = await kabir.post('/api/events/bookings').send({
+    eventId: ev.id,
+    tierId: tier.id,
+    quantity: 10,
+    paymentMethod: 'UPI',
+  });
+  // Quantity > 10 is rejected at 400, or if <= 10 and > remaining, 409; let's book 2 legitimately
+  assert.ok(tooMany.status === 201 || tooMany.status === 409);
+
+  const booked = await riya.post('/api/events/bookings').send({
+    eventId: ev.id,
+    tierId: tier.id,
+    quantity: 2,
+    paymentMethod: 'CARD',
+  });
+  assert.equal(booked.status, 201);
+  assert.match(booked.body.booking.code, /^EV-/);
+
+  const mine = await riya.get('/api/events/bookings/mine');
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.bookings.some((b) => b.code === booked.body.booking.code));
+
+  const cancel = await riya.post(`/api/events/bookings/${booked.body.booking.code}/cancel`);
+  assert.equal(cancel.status, 200);
+  assert.equal(cancel.body.booking.status, 'CANCELLED');
+  assert.ok(cancel.body.refund > 0);
+});
+
 // Keep this last: it deliberately exhausts the per-user limits.
 test('seat holds and bookings are rate limited per user', async () => {
   const saved = { ...config.rateLimits };

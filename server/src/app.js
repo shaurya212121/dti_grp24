@@ -13,6 +13,7 @@ import catalogRoutes from './routes/catalog.js';
 import showRoutes from './routes/shows.js';
 import bookingRoutes from './routes/bookings.js';
 import adminRoutes from './routes/admin.js';
+import eventRoutes from './routes/events.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api/users', userRoutes);
   app.use('/api/shows', showRoutes);
   app.use('/api/bookings', bookingRoutes);
+  app.use('/api/events', eventRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api', catalogRoutes);
 

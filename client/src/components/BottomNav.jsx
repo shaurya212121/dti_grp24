@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Film, Compass, Ticket, User } from 'lucide-react';
+import { Home, Film, Sparkles, Ticket, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function BottomNav() {
@@ -14,7 +14,7 @@ export default function BottomNav() {
   const navItems = [
     { to: '/', label: 'Home', icon: Home },
     { to: '/movies', label: 'Movies', icon: Film },
-    { to: '/cinemas', label: 'Cinemas', icon: Compass },
+    { to: '/events', label: 'Events', icon: Sparkles },
     { to: '/bookings', label: 'Bookings', icon: Ticket, authRequired: true },
     { to: user ? '/profile' : '/login', label: user ? 'Profile' : 'Sign In', icon: User },
   ];

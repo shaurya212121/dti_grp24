@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Play, Ticket } from 'lucide-react';
-import { api } from '../api.js';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Box, Play, Ticket } from 'lucide-react';
+import { api, qs } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCity } from '../context/CityContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -52,6 +52,16 @@ export default function MovieDetail() {
   const { user } = useAuth();
   const { citySlug } = useCity();
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const jumpIn = async (movie) => {
+    try {
+      const { show } = await api.get(`/movies/${movie.id}/next-show${qs({ city: citySlug })}`);
+      navigate(`/shows/${show.id}/seats`);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
   const movieQ = useAsync(() => api.get(`/movies/${id}?city=${citySlug}`), [id, citySlug]);
   const reviewsQ = useAsync(() => api.get(`/movies/${id}/reviews`), [id, user?.id]);
 
@@ -89,9 +99,14 @@ export default function MovieDetail() {
             </p>
             <div className="hero-actions" style={{ marginTop: '1.25rem' }}>
               {m.status === 'now_showing' ? (
-                <Link to={`/movies/${m.slug}/tickets`} className="btn btn-primary btn-lg">
-                  <Ticket size={18} /> Book tickets
-                </Link>
+                <>
+                  <Link to={`/movies/${m.slug}/tickets`} className="btn btn-primary btn-lg">
+                    <Ticket size={18} /> Book tickets
+                  </Link>
+                  <button className="btn btn-ghost btn-lg" onClick={() => jumpIn(m)}>
+                    <Box size={18} /> Pick seats in 3D
+                  </button>
+                </>
               ) : (
                 <span className="pill">Releasing soon</span>
               )}

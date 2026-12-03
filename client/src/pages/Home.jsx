@@ -25,7 +25,7 @@ import { useCity } from '../context/CityContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Cert, ErrorBox, MovieCard, Poster, RatingBadge, useAsync } from '../components/ui.jsx';
-import { fmtDuration } from '../utils.js';
+import { fmtDate, fmtDuration, fmtTime, inr } from '../utils.js';
 import { HeroSkeleton, SectionSkeleton } from '../components/Skeleton.jsx';
 import TrailerModal from '../components/TrailerModal.jsx';
 
@@ -127,6 +127,48 @@ function Hero({ movies, citySlug }) {
   );
 }
 
+function GoingOutSection({ citySlug, city }) {
+  const evQ = useAsync(() => api.get(`/events${qs({ city: citySlug, sort: 'popular' })}`), [citySlug]);
+  const events = evQ.data?.events?.slice(0, 4) || [];
+
+  return (
+    <section className="container section">
+      <div className="section-head">
+        <div>
+          <h2>Going Out {city && <span className="muted">in {city.name}</span>}</h2>
+          <p className="muted small">Concerts, stand-up comedy, live sports & curated dining</p>
+        </div>
+        <Link to="/events" className="link flex-center-inline">
+          Explore District <ChevronRight size={16} />
+        </Link>
+      </div>
+      {evQ.loading ? (
+        <SectionSkeleton count={4} />
+      ) : events.length === 0 ? null : (
+        <div className="event-grid">
+          {events.map((ev) => (
+            <Link key={ev.id} to={`/events/${ev.slug}`} className="card event-card">
+              <div className="event-card-media">
+                <Poster src={ev.poster_url} alt={ev.title} />
+                <span className="event-type-badge">{ev.type}</span>
+              </div>
+              <div className="event-card-body">
+                <p className="muted small">{fmtDate(ev.starts_at)} · {fmtTime(ev.starts_at)}</p>
+                <h3>{ev.title}</h3>
+                <p className="muted small">{ev.venue_name}</p>
+                <div className="event-card-footer">
+                  <span className="pill">{ev.category}</span>
+                  <strong>From {inr(ev.price_min)}</strong>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Home() {
   const { citySlug, city } = useCity();
   const { user } = useAuth();
@@ -176,6 +218,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <GoingOutSection citySlug={citySlug} city={city} />
 
       <section className="container section">
         <h2>Browse by genre</h2>
